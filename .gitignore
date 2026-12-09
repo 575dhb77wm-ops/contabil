@@ -1,0 +1,19 @@
+# Ambiente local e arquivos gerados pelo Python
+.venv/
+.idea/
+__pycache__/
+*.py[cod]
+/build/
+/dist/
+
+# Backups, documentos fiscais e certificados locais
+/.backup_legacy_*/
+/downloads/
+/Analise/arquivos/
+certs/
+*.pem
+*.key
+*.p12
+*.pfx
+.env
+.env.*
