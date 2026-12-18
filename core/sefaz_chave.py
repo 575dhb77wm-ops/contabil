@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import base64
 import gzip
-import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 

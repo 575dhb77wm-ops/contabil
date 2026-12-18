@@ -24,7 +24,6 @@ VERDE_FUNDO    = (14,  62,  38)   # #0e3e26 — base escuro
 VERDE_CENTRO   = (22, 105,  58)   # #16693a — destaque vibrante
 VERDE_BORDA    = (6,   38,  20)   # #062614 — borda
 VERDE_CLARO    = (110, 220, 130)  # #6edc82 — barras do gráfico
-VERDE_ESCURO   = (8,   80,  40)   # sombra das barras
 BRANCO         = (255, 255, 255)
 BRANCO_ESPEC   = (255, 255, 255, 180)
 
@@ -77,21 +76,6 @@ def _arco_espessura(
     draw.polygon(pts, fill=cor)
 
 
-def _desenhar_barra(
-    img: Image.Image,
-    x0: float, y0: float, x1: float, y1: float,
-    cor: tuple[int, int, int, int],
-) -> None:
-    """Desenha uma barra com leve gradiente vertical (topo claro → base escura)."""
-    draw = ImageDraw.Draw(img)
-    draw.rectangle([x0, y0, x1, y1], fill=cor)
-    if y1 - y0 > 4:
-        top_color = tuple(min(255, c + 25) for c in cor[:3]) + (180,)
-        draw.rectangle([x0, y0, x1, y0 + (y1 - y0) * 0.35], fill=top_color)
-        base_color = tuple(max(0, c - 30) for c in cor[:3]) + (160,)
-        draw.rectangle([x0, y1 - (y1 - y0) * 0.25, x1, y1], fill=base_color)
-
-
 def _estrela_4_pontas(
     draw: ImageDraw.Draw,
     cx: float, cy: float,
@@ -134,7 +118,6 @@ def gerar_logo(tamanho: int) -> Image.Image:
     draw.ellipse(bbox, fill=VERDE_BORDA + (255,))
 
     rx, ry = (bbox[2] - bbox[0]) / 2, (bbox[3] - bbox[1]) / 2
-    r_max  = max(rx, ry)
     passos = max(28, tamanho // 6)
     for i in range(passos, -1, -1):
         t   = i / passos
@@ -194,7 +177,6 @@ def gerar_logo(tamanho: int) -> Image.Image:
 
     # ── 7) Brilho diagonal sutil no canto superior esquerdo ──────────────
     shine = Image.new("L", (tamanho, tamanho), 0)
-    sh = ImageDraw.Draw(shine)
     m = tamanho // 5
     for y in range(tamanho // 2):
         for x in range(tamanho // 2):
@@ -206,9 +188,7 @@ def gerar_logo(tamanho: int) -> Image.Image:
                 shine.putpixel((x, y), a)
     sh_img = Image.new("RGBA", (tamanho, tamanho), (255, 255, 255, 0))
     sh_img.putalpha(shine)
-    img = Image.alpha_composite(img, sh_img)
-
-    return img
+    return Image.alpha_composite(img, sh_img)
 
 
 # ────────────────────────────────────────────────────────────────────────

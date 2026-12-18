@@ -30,15 +30,10 @@ from core import (
     sefaz_nfe_saida,
     sefaz_nfce_nsu,
 )
-from Analise import main as analise_main
 
 
 ROOT = Path(__file__).parent.resolve()
 
-
-# ============================================================
-# TEMA (Apple-inspired)
-# ============================================================
 
 # ============================================================
 # TEMA — modo escuro (Apple dark)
@@ -1111,11 +1106,30 @@ class SecDownloadBase(ttk.Frame):
     def _executar(self, emp):
         raise NotImplementedError
 
+    def _consultar(self, emp, nome_arquivo, por_periodo, por_nsu):
+        arquivo_nsu = Path(emp.pasta_xml) / nome_arquivo
+        arquivo_nsu.parent.mkdir(parents=True, exist_ok=True)
+
+        if self.var_modo.get() == "periodo":
+            datas = self._parsear_datas_periodo()
+            if not datas:
+                return
+            di, df = datas
+            por_periodo(
+                emp, arquivo_nsu, di, df,
+                log=self.log_fn(), parar=self.parar_flag.is_set,
+            )
+            return
+
+        nsu, salvar = self._resolver_nsu_inicial(arquivo_nsu)
+        por_nsu(
+            emp, arquivo_nsu, log=self.log_fn(), parar=self.parar_flag.is_set,
+            nsu_inicial=nsu, salvar_nsu=salvar,
+        )
+
     def _parsear_datas_periodo(self) -> tuple[str, str] | None:
         """Parseia os campos dd/mm/aaaa do painel. Returns ('YYYY-MM-DD','YYYY-MM-DD')
         ou None se inválido. Limite de 1 mês por pesquisa é checado aqui."""
-        from tkinter import messagebox
-
         txt_di = self.var_data_inicio.get().strip()
         txt_df = self.var_data_fim.get().strip()
 
@@ -1178,24 +1192,10 @@ class SecNFeDistribuicao(SecDownloadBase):
     DICA_MODELOS = "modelos 55 (NFe) e 65 (NFCe) de entrada"
 
     def _executar(self, emp):
-        arquivo_nsu = Path(emp.pasta_xml) / "ultimo_nsu.txt"
-        arquivo_nsu.parent.mkdir(parents=True, exist_ok=True)
-
-        if self.var_modo.get() == "periodo":
-            datas = self._parsear_datas_periodo()
-            if not datas:
-                return
-            di, df = datas
-            sefaz_distribuicao.loop_distribuicao_periodo(
-                emp, arquivo_nsu, di, df,
-                log=self.log_fn(), parar=self.parar_flag.is_set,
-            )
-            return
-
-        nsu, salvar = self._resolver_nsu_inicial(arquivo_nsu)
-        sefaz_distribuicao.loop_distribuicao(
-            emp, arquivo_nsu, log=self.log_fn(), parar=self.parar_flag.is_set,
-            nsu_inicial=nsu, salvar_nsu=salvar,
+        self._consultar(
+            emp, "ultimo_nsu.txt",
+            sefaz_distribuicao.loop_distribuicao_periodo,
+            sefaz_distribuicao.loop_distribuicao,
         )
 
 
@@ -1210,25 +1210,10 @@ class SecNFeSaida(SecDownloadBase):
     DICA_MODELOS = "modelos 55 (NFe) emitidas pela empresa"
 
     def _executar(self, emp):
-        arquivo_nsu = Path(emp.pasta_xml) / "ultimo_nsu_nfe_emitente.txt"
-        arquivo_nsu.parent.mkdir(parents=True, exist_ok=True)
-
-        if self.var_modo.get() == "periodo":
-            datas = self._parsear_datas_periodo()
-            if not datas:
-                return
-            di, df = datas
-            # NFe Saída reusa loop_periodo de NFe (não tem dhEmi próprio? sim, tem.)
-            sefaz_nfe_nsu.loop_periodo(
-                emp, arquivo_nsu, di, df,
-                log=self.log_fn(), parar=self.parar_flag.is_set,
-            )
-            return
-
-        nsu, salvar = self._resolver_nsu_inicial(arquivo_nsu)
-        sefaz_nfe_saida.loop_nsu(
-            emp, arquivo_nsu, log=self.log_fn(), parar=self.parar_flag.is_set,
-            nsu_inicial=nsu, salvar_nsu=salvar,
+        self._consultar(
+            emp, "ultimo_nsu_nfe_emitente.txt",
+            sefaz_nfe_nsu.loop_periodo,
+            sefaz_nfe_saida.loop_nsu,
         )
 
 
@@ -1243,25 +1228,10 @@ class SecCTeDistribuicao(SecDownloadBase):
     DICA_MODELOS = "modelo 57 (CTe)"
 
     def _executar(self, emp):
-        arquivo_nsu = Path(emp.pasta_xml) / "ultimo_nsu_cte.txt"
-        arquivo_nsu.parent.mkdir(parents=True, exist_ok=True)
-
-        if self.var_modo.get() == "periodo":
-            datas = self._parsear_datas_periodo()
-            if not datas:
-                return
-            di, df = datas
-            sefaz_cte_direto.loop_periodo_cte(
-                emp, arquivo_nsu, di, df,
-                log=self.log_fn(), parar=self.parar_flag.is_set,
-            )
-            return
-
-        nsu, salvar = self._resolver_nsu_inicial(arquivo_nsu)
-        sefaz_cte_direto.loop_nsu(
-            emp, arquivo_nsu,
-            log=self.log_fn(), parar=self.parar_flag.is_set,
-            nsu_inicial=nsu, salvar_nsu=salvar,
+        self._consultar(
+            emp, "ultimo_nsu_cte.txt",
+            sefaz_cte_direto.loop_periodo_cte,
+            sefaz_cte_direto.loop_nsu,
         )
 
 
@@ -1276,25 +1246,10 @@ class SecNFCeDistribuicao(SecDownloadBase):
     DICA_MODELOS = "modelo 65 (NFCe)"
 
     def _executar(self, emp):
-        arquivo_nsu = Path(emp.pasta_xml) / "ultimo_nsu_nfce.txt"
-        arquivo_nsu.parent.mkdir(parents=True, exist_ok=True)
-
-        if self.var_modo.get() == "periodo":
-            datas = self._parsear_datas_periodo()
-            if not datas:
-                return
-            di, df = datas
-            sefaz_nfce_nsu.loop_nfce_periodo(
-                emp, arquivo_nsu, di, df,
-                log=self.log_fn(), parar=self.parar_flag.is_set,
-            )
-            return
-
-        nsu, salvar = self._resolver_nsu_inicial(arquivo_nsu)
-        sefaz_nfce_nsu.loop_nsu(
-            emp, arquivo_nsu,
-            log=self.log_fn(), parar=self.parar_flag.is_set,
-            nsu_inicial=nsu, salvar_nsu=salvar,
+        self._consultar(
+            emp, "ultimo_nsu_nfce.txt",
+            sefaz_nfce_nsu.loop_nfce_periodo,
+            sefaz_nfce_nsu.loop_nsu,
         )
 
 
@@ -1400,7 +1355,6 @@ class SecLeitorXML(ttk.Frame):
     def __init__(self, master, app):
         super().__init__(master, style="TFrame")
         self.app = app
-        self.arquivos: list[Path] = []
 
         SectionHeader(
             self, "Leitor de XML",
@@ -1755,16 +1709,6 @@ class SecPortalES(ttk.Frame):
         finally:
             self.after(0, lambda: self.bt_iniciar.configure(state=tk.NORMAL))
             self.after(0, lambda: self.bt_parar.configure(state=tk.DISABLED))
-
-    def _parsear_data(self, txt: str, rotulo: str) -> date | None:
-        """Wrapper thread-safe: mostra messagebox no main thread."""
-        d = self._validar_data(txt, rotulo)
-        if d is None:
-            self.after(0, lambda: messagebox.showerror(
-                "Data inválida",
-                f"Data de {rotulo} inválida: {txt!r}\nUse dd/mm/aaaa.",
-            ))
-        return d
 
     def _validar_data(self, txt: str, rotulo: str) -> date | None:
         """Valida a data SEM mostrar diálogo (thread-safe)."""

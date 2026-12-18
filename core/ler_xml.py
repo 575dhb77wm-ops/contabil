@@ -42,6 +42,22 @@ def _text(elem: ET.Element | None, default: str = "") -> str:
     return elem.text.strip()
 
 
+def _find_local(parent, name):
+    """Busca filho ignorando namespace."""
+    if parent is None:
+        return None
+    for child in parent:
+        tag_local = child.tag.split("}")[-1] if "}" in child.tag else child.tag
+        if tag_local == name:
+            return child
+    return None
+
+
+def _text_local(parent, name, default=""):
+    el = _find_local(parent, name)
+    return el.text.strip() if el is not None and el.text else default
+
+
 def _formatar_doc(doc: str) -> str:
     """Formata CNPJ (14) ou CPF (11) com pontuação. Retorna como veio se não bater."""
     doc = re.sub(r"\D", "", doc or "")
@@ -247,20 +263,6 @@ def _parse_nfse(root: ET.Element) -> dict[str, Any]:
     if inf is None:
         raise ValueError("XML NFS-e sem tag InfNfse")
 
-    def _find_local(parent, name):
-        """Busca filho ignorando namespace."""
-        if parent is None:
-            return None
-        for child in parent:
-            tag_local = child.tag.split("}")[-1] if "}" in child.tag else child.tag
-            if tag_local == name:
-                return child
-        return None
-
-    def _text_local(parent, name, default=""):
-        el = _find_local(parent, name)
-        return el.text.strip() if el is not None and el.text else default
-
     # Chave de acesso do atributo Id
     id_attr = inf.attrib.get("Id", "")
     chave = id_attr.replace("NFS", "", 1).replace("nfse", "", 1).strip()
@@ -382,25 +384,6 @@ def _parse_nfse_sped(root: ET.Element) -> dict[str, Any]:
     """
     N = f"{{{NS_SPED}}}"
 
-    def _find_local(parent, name):
-        if parent is None:
-            return None
-        for child in parent:
-            tag_local = child.tag.split("}")[-1] if "}" in child.tag else child.tag
-            if tag_local == name:
-                return child
-        return None
-
-    def _text_local(parent, name, default=""):
-        el = _find_local(parent, name)
-        return el.text.strip() if el is not None and el.text else default
-
-    def _all_local(parent, name):
-        if parent is None:
-            return []
-        return [c for c in parent
-                if (c.tag.split("}")[-1] if "}" in c.tag else c.tag) == name]
-
     # Encontra infNFSe em qualquer profundidade
     inf = root.find(f".//{N}infNFSe")
     if inf is None:
@@ -514,23 +497,9 @@ def _parse_nfse_toma(inf_dps: ET.Element) -> dict:
     N = f"{{{NS_SPED}}}"
     toma = inf_dps.find(f"{N}toma")
     if toma is None:
-        # tenta local name
-        for child in inf_dps:
-            t = child.tag.split("}")[-1] if "}" in child.tag else child.tag
-            if t == "toma":
-                toma = child
-                break
+        toma = _find_local(inf_dps, "toma")
     if toma is None:
         return {"nome": "", "doc": "", "uf": ""}
-    def _find_local(parent, name):
-        for child in parent:
-            t = child.tag.split("}")[-1] if "}" in child.tag else child.tag
-            if t == name:
-                return child
-        return None
-    def _text_local(parent, name, default=""):
-        el = _find_local(parent, name)
-        return el.text.strip() if el is not None and el.text else default
     doc = _text_local(toma, "CNPJ") or _text_local(toma, "CPF")
     nome = _text_local(toma, "xNome")
     end = _find_local(toma, "end")

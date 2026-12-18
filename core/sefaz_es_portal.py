@@ -97,7 +97,6 @@ def _abrir_edge_remote_debugging(perfil_dir: Optional[Path], debug_port: int = 9
 
     Retorna o subprocesso, ou None se Edge não foi encontrado / falhou.
     """
-    import subprocess as sp
     edge = _encontrar_edge_exe()
     if edge is None:
         return None
@@ -116,48 +115,15 @@ def _abrir_edge_remote_debugging(perfil_dir: Optional[Path], debug_port: int = 9
     # Edge fechado antes pra evitar conflito de porta
     args.append("about:blank")
 
-    creationflags = 0
-    if hasattr(sp, "CREATE_NO_WINDOW"):
-        # não usamos CREATE_NO_WINDOW pois precisamos ver a janela
-        pass
-
     try:
-        proc = sp.Popen(
+        return subprocess.Popen(
             args,
-            stdout=sp.DEVNULL,
-            stderr=sp.DEVNULL,
-            stdin=sp.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
         )
-        return proc
     except Exception:
         return None
-
-
-def _conectar_remote_debugging(debug_port: int = 9222, timeout: float = 30.0):
-    """Conecta ao Edge aberto em --remote-debugging-port via CDP."""
-    import json as _json
-    import urllib.request
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            with urllib.request.urlopen(f"http://localhost:{debug_port}/json/version", timeout=2) as r:
-                info = _json.loads(r.read().decode("utf-8"))
-                ws_url = info.get("webSocketDebuggerUrl")
-                if ws_url:
-                    from selenium.webdriver.remote.webdriver import WebDriver as RemoteWebDriver
-                    from selenium.webdriver.remote.remote_connection import RemoteConnection
-                    # Conecta via DevTools
-                    from selenium.webdriver.common.by import By as _By
-                    opts = EdgeOptions()
-                    opts.add_argument("--no-sandbox")
-                    # Truque Selenium 4: usar --remote-debugging-pipe não,
-                    # mas o jeito limpo é via attach_to_session usando CDP.
-                    # Vou usar webdriver.Chrome com debugger_address (Edge aceita).
-                    raise NotImplementedError("use fallback abaixo")
-        except Exception:
-            pass
-        time.sleep(0.5)
-    return None
 
 
 def _conectar_edge_via_existing_service(perfil_dir: Optional[Path]):
@@ -231,7 +197,7 @@ def _capturar_debug(driver, prefixo: str = "debug_portal") -> Optional[Path]:
         try:
             png_path = debug_dir / f"{prefixo}_{ts}.png"
             driver.save_screenshot(str(png_path))
-        except Exception as e:
+        except Exception:
             png_path = None
         # HTML
         try:
@@ -366,7 +332,7 @@ def _aplicar_anti_bot(driver) -> None:
         except Exception:
             pass
 
-    except Exception as e:
+    except Exception:
         # Anti-bot é best-effort: se falhar, segue normal
         pass
 
@@ -480,8 +446,6 @@ def criar_driver_edge(perfil_dir: Optional[Path] = None, headless: bool = False)
     # Camada 2: Edge via --remote-debugging-port (dispensa msedgedriver)
     try:
         driver = _conectar_edge_via_existing_service(perfil_dir)
-        if headless:
-            pass  # remote-debugging não suporta headless
         try:
             driver.set_window_size(1366, 768)
         except Exception:
@@ -579,12 +543,10 @@ def ir_para_documentos_fiscais(
         "//aside//a[contains(., 'Documentos')]",
         "//li//a[contains(., 'Documentos')]",
     ]
-    link_ok = False
     for xp in link_xpaths:
         try:
             link = wait.until(EC.element_to_be_clickable((By.XPATH, xp)))
             _clique_humanizado(driver, link)
-            link_ok = True
             break
         except (TimeoutException, NoSuchElementException):
             continue
@@ -1055,7 +1017,6 @@ def consultar_portal(
         )
 
     if data_inicio is None or data_fim is None:
-        from datetime import date
         hoje = date.today()
         data_inicio = hoje.replace(day=1)
         data_fim = hoje
@@ -1179,7 +1140,6 @@ def consultar_portal(
 
 def perfil_padrao() -> Path:
     """Pasta padrão do perfil persistente do Edge (fora do app)."""
-    import os
     if os.name == "nt":
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~\\AppData\\Local")
         return Path(base) / "FaciliteContabil" / "edge_profile"

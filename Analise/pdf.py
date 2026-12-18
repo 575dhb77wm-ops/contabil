@@ -62,6 +62,4 @@ def ler_pdf(caminho):
     resultado["valor total"] = resultado["valor total"].astype(str).str.strip()
 
     # Mantém somente notas numéricas
-    resultado = resultado[resultado["num"].str.fullmatch(r"\d+")]
-
-    return resultado
+    return resultado[resultado["num"].str.fullmatch(r"\d+")]

@@ -33,9 +33,7 @@ def ler_excel(caminho):
         "valor total"
     )
 
-    df = df.rename(columns={
+    return df.rename(columns={
         col_nota: "num",
         col_valor: "valor total"
     })
-
-    return df

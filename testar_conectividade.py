@@ -61,7 +61,7 @@ def check_dns(host):
 
 def check_tcp(host, port):
     try:
-        with socket.create_connection((host, port), timeout=10) as s:
+        with socket.create_connection((host, port), timeout=10):
             return True, f"  ✓ TCP {host}:{port} conectou"
     except Exception as e:
         return False, f"  ✗ TCP {host}:{port}: {type(e).__name__}: {e}"

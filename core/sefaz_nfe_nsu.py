@@ -309,7 +309,6 @@ def loop_periodo(
 
     salvos_no_periodo = 0
     pulados_antes = 0
-    salvos_total = 0
 
     while True:
         if parar and parar():

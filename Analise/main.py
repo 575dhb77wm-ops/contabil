@@ -61,23 +61,3 @@ def executar(excel_path: str, pdf_path: str) -> str:
         print(divergencias[["num", "valor total_excel", "valor total_pdf"]])
 
     return buf.getvalue()
-
-
-# =========================
-# 1. CAMINHOS DOS ARQUIVOS
-# =========================
-
-caminho_excel = (
-    r"C:\Users\lozer\PycharmProjects\PythonProject"
-    r"\Analise\arquivos\dados.xlsx"
-)
-
-caminho_pdf = (
-    r"C:\Users\lozer\PycharmProjects\PythonProject"
-    r"\Analise\arquivos\documento.pdf"
-)
-
-
-# =========================
-# 2. LER OS ARQUIVOS
-# =========================

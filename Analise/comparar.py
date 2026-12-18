@@ -11,12 +11,10 @@ def comparar(excel, pdf):
            .agg({"valor total": "sum"})
     )
 
-    comparacao = excel.merge(
+    return excel.merge(
         pdf,
         on="num",
         how="outer",
         suffixes=("_excel", "_pdf"),
         indicator=True
     )
-
-    return comparacao
